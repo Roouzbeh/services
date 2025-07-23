@@ -9,20 +9,30 @@ namespace SmsProvider.Controllers
     [Route("api/[controller]")]
     public class SmsController(ISmsService _smsService) : ControllerBase
     {
-
+       
         [HttpPost("SendSms")]
-        public async Task<IActionResult> SendSms([FromBody] SendSmsModel senderModel)
+        public async Task<IActionResult> SendSms([FromBody] SendSmsModel senderModel,[FromHeader] string token)
         {
             try
             {
-               var _result = await _smsService.SendSms(senderModel);
-               return Ok(_result);
+                const string validToken = "xcvyui123kdjfh#$%";
+
+                if (token != validToken)
+                {
+                    return Unauthorized("Invalid token.");
+                }
+
+               
+                 var _result = await _smsService.SendSms(senderModel);
+                 return Ok(_result);
+               
+             
             }
             catch (Exception ex)
             {
-                 //_result.Messages = new List<string>() { ex.ToString() };
-                 throw new Exception(ex.Message);
-             }
+                //_result.Messages = new List<string>() { ex.ToString() };
+                throw new Exception(ex.Message);
+            }
 
         }
 

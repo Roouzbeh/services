@@ -12,8 +12,8 @@ using SmsProvider.Data;
 namespace SmsProvider.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250721102901_db_add_delivertime_in_message")]
-    partial class db_add_delivertime_in_message
+    [Migration("20250722092747_db_change")]
+    partial class db_change
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -27,10 +27,11 @@ namespace SmsProvider.Migrations
 
             modelBuilder.Entity("SmsProvider.Data.AppDbContext+Contact", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasDefaultValueSql("NEWID()");
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -49,24 +50,24 @@ namespace SmsProvider.Migrations
 
             modelBuilder.Entity("SmsProvider.Data.AppDbContext+Message", b =>
                 {
-                    b.Property<Guid>("Id")
+                    b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier")
-                        .HasDefaultValueSql("NEWID()");
+                        .HasColumnType("int");
 
-                    b.Property<Guid>("ContactId")
-                        .HasColumnType("uniqueidentifier");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContactId")
+                        .HasColumnType("int");
 
                     b.Property<string>("Content")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTime>("DeliverTime")
+                    b.Property<DateTime?>("DeliverTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("MessageId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("ResponseContent")
                         .IsRequired()

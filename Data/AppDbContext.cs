@@ -10,7 +10,7 @@ namespace SmsProvider.Data
 
         public class Contact
         {
-            public Guid Id { get; set; }
+            public int Id { get; set; }
             public string Name { get; set; }
             public string PhoneNumber { get; set; }
             public ICollection<Message> Messages { get; set; } = new List<Message>();
@@ -18,13 +18,13 @@ namespace SmsProvider.Data
 
         public class Message
         {
-            public Guid Id { get; set; }
-            public Guid ContactId { get; set; }
+            public int Id { get; set; }
+            public int ContactId { get; set; }
             public long MessageId { get; set; }
             public string Content { get; set; }
             public int Status { get; set; }
             public string ResponseContent { get; set; }
-            public DateTime DeliverTime { get; set; }
+            public DateTime? DeliverTime { get; set; }
             public Contact Contact { get; set; }
         }
 
@@ -45,8 +45,8 @@ namespace SmsProvider.Data
                 entity.HasKey(e => e.Id);
 
                 entity.Property(e => e.Id)
-                      .HasConversion<Guid>()
-                      .HasDefaultValueSql("NEWID()");
+                      .ValueGeneratedOnAdd();
+                     
 
                 entity.Property(e => e.Name)
                       .IsRequired()
@@ -67,9 +67,9 @@ namespace SmsProvider.Data
                 entity.HasKey(e => e.Id);
 
                 entity.Property(e => e.Id)
-                      .HasConversion<Guid>()
-                      .HasDefaultValueSql("NEWID()");
-                
+                     .ValueGeneratedOnAdd();
+
+
                 entity.Property(e => e.MessageId);
 
                 entity.Property(e => e.Content)

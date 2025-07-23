@@ -11,7 +11,7 @@ namespace SmsProvider.Controllers
     {
 
         [HttpPost("SendSms")]
-        public async Task<IActionResult> SendSms([FromBody] SendSmsSenderModel senderModel)
+        public async Task<IActionResult> SendSms([FromBody] SendSmsModel senderModel)
         {
             try
             {
@@ -41,6 +41,22 @@ namespace SmsProvider.Controllers
             }
            
          }
+
+
+        [HttpPost("UpdateStatus")]
+        public async Task<IActionResult> UpdateSmsStatus([FromBody] UpdateSmsStatusModel updateSmsStatusModel)
+        {
+            try
+            {
+                await _smsService.UpdateStatusSms(updateSmsStatusModel);
+                return Ok();
+            }
+            catch (Exception ex)
+            {
+                throw new Exception(ex.Message);
+            }
+
+        }
 
     }
 }

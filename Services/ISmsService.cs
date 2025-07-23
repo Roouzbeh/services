@@ -4,9 +4,10 @@ namespace SmsProvider.Services
 {
     public interface ISmsService
     {
-        public Task<SendSmsResponseModel> SendSms(SendSmsSenderModel senderModel);
+        public Task<SendSmsResponseModel> SendSms(SendSmsModel senderModel);
 
         public Task<ReportSmsResponseModel> ReportSms(string[] messageId);
         
+        public Task UpdateStatusSms(UpdateSmsStatusModel updateSmsStatusModel);
     }
 }

@@ -1,13 +1,13 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SmsProvider.Data;
 using SmsProvider.Models;
-using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using static SmsProvider.Data.AppDbContext;
 
 namespace SmsProvider.Services
 {
-    public class SmsService(IConfiguration configuration,AppDbContext _db, HttpClient _httpClient) :ISmsService
+    public class SmsService(IConfiguration configuration, AppDbContext _db, HttpClient _httpClient) : ISmsService
     {
         private readonly string _baseUrl = configuration["MyConfig:BaseUrl"];
         private readonly string _token = configuration["MyConfig:ApiKey"];
@@ -18,8 +18,12 @@ namespace SmsProvider.Services
             var endPoint = "/api/v1/sms/receive/deliverystatuswithtime";
             var fullUrl = $"{_baseUrl}{endPoint}";
 
-            // Convert array to JSON (very important!)
-            var json = JsonSerializer.Serialize(messageIds);
+            var payload = new
+            {
+                MessageIDs = messageIds
+            };
+
+            var json = JsonSerializer.Serialize(payload);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
             _httpClient.DefaultRequestHeaders.Clear();
@@ -28,6 +32,7 @@ namespace SmsProvider.Services
             var response = await _httpClient.PostAsync(fullUrl, content);
             var responseBody = await response.Content.ReadAsStringAsync();
 
+
             var apiResponse = JsonSerializer.Deserialize<ReportSmsResponseModel>(responseBody,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
@@ -35,13 +40,11 @@ namespace SmsProvider.Services
             {
                 foreach (var item in apiResponse.Result)
                 {
-                    // Update each message in database
                     var message = await _db.Messages.FirstOrDefaultAsync(m => m.MessageId == item.messageId);
                     if (message != null)
                     {
                         message.Status = item.status;
                         message.DeliverTime = item.deliverTime;
-                        // _db.Messages.Update(message); // optional in EF Core
                     }
                 }
 
@@ -51,13 +54,27 @@ namespace SmsProvider.Services
             return apiResponse;
         }
 
-        public Task<SendSmsResponseModel> SendSms(SendSmsSenderModel senderModel)
+        public async Task<SendSmsResponseModel> SendSms(SendSmsModel senderModel)
         {
-            var endPoint = "/api/v1/sms/receive/deliverystatuswithtime";
+            var endPoint = "/api/v1/sms/send/1tn";
             var fullUrl = $"{_baseUrl}{endPoint}";
 
-            // Convert array to JSON (very important!)
-            var json = JsonSerializer.Serialize(senderModel);
+            var apiResponse = new SendSmsResponseModel();
+
+            var contacts = await _db.Contacts.Where(m => senderModel.Id.Contains(m.Id)).ToListAsync();
+            var providermodel = new SendSmsProviderModel
+            {
+                SourceNumber = _sourceNumber,
+                Message = senderModel.Message,
+                DestinationNumbers = contacts.Select(m => m.PhoneNumber).ToArray(),
+            };
+
+            if (providermodel.DestinationNumbers.Length != senderModel.Id.Count)
+            {
+                apiResponse.Status = false;
+                return apiResponse;
+            }
+            var json = JsonSerializer.Serialize(providermodel);
             var content = new StringContent(json, Encoding.UTF8, "application/json");
 
             _httpClient.DefaultRequestHeaders.Clear();
@@ -66,27 +83,44 @@ namespace SmsProvider.Services
             var response = await _httpClient.PostAsync(fullUrl, content);
             var responseBody = await response.Content.ReadAsStringAsync();
 
-            var apiResponse = JsonSerializer.Deserialize<ReportSmsResponseModel>(responseBody,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            apiResponse = JsonSerializer.Deserialize<SendSmsResponseModel>(responseBody,
+              new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
             if (apiResponse?.Result != null)
             {
-                foreach (var item in apiResponse.Result)
+                var messages = contacts.Zip(apiResponse.Result, (contact, result) => new Message
                 {
-                    // Update each message in database
-                    var message = await _db.Messages.FirstOrDefaultAsync(m => m.MessageId == item.MessageId);
-                    if (message != null)
-                    {
-                        message.Status = item.Status;
-                        message.DeliverTime = item.DeliverTime;
-                        // _db.Messages.Update(message); // optional in EF Core
-                    }
+                    ContactId = contact.Id,
+                    MessageId = result.MessageId,
+                    Content = senderModel.Message,
+                    Status = result.Status,
+                    ResponseContent = apiResponse.Message
                 }
+               ).ToList();
+
+                await _db.Messages.AddRangeAsync(messages);
 
                 await _db.SaveChangesAsync();
             }
 
             return apiResponse;
+        }
+
+        public async Task UpdateStatusSms(UpdateSmsStatusModel updateSmsStatusModel)
+        {
+            if (updateSmsStatusModel.Status == 2)
+            {
+                
+                await _db.Messages
+                    .Where(m => m.MessageId == updateSmsStatusModel.MessageId)
+                    .ExecuteUpdateAsync(setters => setters
+                                                        .SetProperty(m => m.Status, updateSmsStatusModel.Status)
+                                                        .SetProperty(m => m.DeliverTime, updateSmsStatusModel.ReciveDate)
+                                                        );
+
+
+            }
+
         }
     }
 }

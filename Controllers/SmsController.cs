@@ -1,7 +1,9 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Serilog;
 using SmsProvider.Models;
 using SmsProvider.Services;
+using static SmsProvider.Data.AppDbContext;
 
 namespace SmsProvider.Controllers
 {
@@ -16,6 +18,9 @@ namespace SmsProvider.Controllers
             try
             {
                 const string validToken = "xcvyui123kdjfh#$%";
+
+                Log.Information("Test SendSms log at {Time}", DateTime.UtcNow);
+                Log.Information("The Parameters is SendSmsModel {SendSmsModel} and token {token}", senderModel, token);
 
                 if (token != validToken)
                 {
@@ -41,12 +46,15 @@ namespace SmsProvider.Controllers
         {
             try
             {
+                Log.Information("Test ReportSms log at {Time}", DateTime.UtcNow);
+                Log.Information("The Parameters is MessageIds {messageId}", messageId);
+
                 var _result = await _smsService.ReportSms(messageId);
                return Ok(_result);
             }
             catch (Exception ex)
             {
-               
+                Log.Error("Something went wrong!");
                 throw new Exception(ex.Message);
             }
            
@@ -58,11 +66,16 @@ namespace SmsProvider.Controllers
         {
             try
             {
+                Log.Information("Test UpdateSmsStatus (WebHook) log at {Time}", DateTime.UtcNow);
+                Log.Information("The Parameters is UpdateSmsStatusModel {updateSmsStatusModel}", updateSmsStatusModel);
+
                 await _smsService.UpdateStatusSms(updateSmsStatusModel);
                 return Ok();
             }
             catch (Exception ex)
             {
+                Log.Error("Something went wrong!");
+
                 throw new Exception(ex.Message);
             }
 

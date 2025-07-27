@@ -1,8 +1,8 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Serilog;
 using SmsProvider.Models;
 using SmsProvider.Services;
+ using System.Text.Json;
 using static SmsProvider.Data.AppDbContext;
 
 namespace SmsProvider.Controllers
@@ -20,7 +20,7 @@ namespace SmsProvider.Controllers
                 const string validToken = "xcvyui123kdjfh#$%";
 
                 Log.Information("Test SendSms log at {Time}", DateTime.UtcNow);
-                Log.Information("The Parameters is SendSmsModel {SendSmsModel} and token {token}", senderModel, token);
+                Log.Information("The Parameters is SendSmsModel {SendSmsModel} and token {token}", JsonSerializer.Serialize(senderModel), token);
 
                 if (token != validToken)
                 {
@@ -67,7 +67,7 @@ namespace SmsProvider.Controllers
             try
             {
                 Log.Information("Test UpdateSmsStatus (WebHook) log at {Time}", DateTime.UtcNow);
-                Log.Information("The Parameters is UpdateSmsStatusModel {updateSmsStatusModel}", updateSmsStatusModel);
+                 Log.Information("The Parameters is UpdateSmsStatusModel: {ModelJson}", JsonSerializer.Serialize(updateSmsStatusModel));
 
                 await _smsService.UpdateStatusSms(updateSmsStatusModel);
                 return Ok();

@@ -35,7 +35,7 @@ namespace SmsProvider.Controllers
             }
             catch (Exception ex)
             {
-                //_result.Messages = new List<string>() { ex.ToString() };
+                Log.Error("Something went wrong! the exception is {ex.Message}",ex.Message);
                 throw new Exception(ex.Message);
             }
 
@@ -54,7 +54,7 @@ namespace SmsProvider.Controllers
             }
             catch (Exception ex)
             {
-                Log.Error("Something went wrong!");
+                Log.Error("Something went wrong! the exception is {ex.Message}", ex.Message);
                 throw new Exception(ex.Message);
             }
            
@@ -74,7 +74,7 @@ namespace SmsProvider.Controllers
             }
             catch (Exception ex)
             {
-                Log.Error("Something went wrong!");
+                Log.Error("Something went wrong! the exception is {ex.Message}", ex.Message);
 
                 throw new Exception(ex.Message);
             }

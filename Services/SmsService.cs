@@ -9,9 +9,9 @@ namespace SmsProvider.Services
 {
     public class SmsService(IConfiguration configuration, AppDbContext _db, HttpClient _httpClient) : ISmsService
     {
-        private readonly string _baseUrl = configuration["MyConfig:BaseUrl"];
-        private readonly string _token = configuration["MyConfig:ApiKey"];
-        private readonly string _sourceNumber = configuration["MyConfig:SourceNumber"];
+        private readonly string? _baseUrl = configuration["MyConfig:BaseUrl"];
+        private readonly string? _token = configuration["MyConfig:ApiKey"];
+        private readonly string? _sourceNumber = configuration["MyConfig:SourceNumber"];
 
         public async Task<ReportSmsResponseModel> ReportSms(string[] messageIds)
         {

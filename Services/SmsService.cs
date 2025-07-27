@@ -1,7 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SmsProvider.Data;
 using SmsProvider.Models;
-using System.Text;
 using System.Text.Json;
 using static SmsProvider.Data.AppDbContext;
 
@@ -22,17 +21,14 @@ namespace SmsProvider.Services
             {
                 MessageIDs = messageIds
             };
-
-            var json = JsonSerializer.Serialize(payload);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            _httpClient.DefaultRequestHeaders.Clear();
+            
+            JsonContent content = JsonContent.Create(payload);
+              
             _httpClient.DefaultRequestHeaders.Add("X-API-KEY", _token);
 
             var response = await _httpClient.PostAsync(fullUrl, content);
             var responseBody = await response.Content.ReadAsStringAsync();
-
-
+             
             var apiResponse = JsonSerializer.Deserialize<ReportSmsResponseModel>(responseBody,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
@@ -71,32 +67,45 @@ namespace SmsProvider.Services
 
             if (providermodel.DestinationNumbers.Length != senderModel.Id.Count)
             {
+                apiResponse.Message = "Contact not found";
                 apiResponse.Status = false;
                 return apiResponse;
             }
-            var json = JsonSerializer.Serialize(providermodel);
-            var content = new StringContent(json, Encoding.UTF8, "application/json");
+            //var json = JsonSerializer.Serialize(providermodel);
+            //var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-            _httpClient.DefaultRequestHeaders.Clear();
+            JsonContent content = JsonContent.Create(providermodel);
+
+            //_httpClient.DefaultRequestHeaders.Clear();
             _httpClient.DefaultRequestHeaders.Add("X-API-KEY", _token);
 
             var response = await _httpClient.PostAsync(fullUrl, content);
             var responseBody = await response.Content.ReadAsStringAsync();
 
-            apiResponse = JsonSerializer.Deserialize<SendSmsResponseModel>(responseBody,
-              new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            apiResponse = JsonSerializer.Deserialize<SendSmsResponseModel>(responseBody ,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); 
 
-            if (apiResponse?.Result != null)
+
+            if (apiResponse != null && apiResponse.Result.Any())
             {
-                var messages = contacts.Zip(apiResponse.Result, (contact, result) => new Message
+                var messages = new List<Message>();
+
+                foreach(var result in apiResponse.Result)
                 {
-                    ContactId = contact.Id,
-                    MessageId = result.MessageId,
-                    Content = senderModel.Message,
-                    Status = result.Status,
-                    ResponseContent = apiResponse.Message
+                    var contact = contacts.Where(c => c.PhoneNumber == result.DestinationNumber).FirstOrDefault();
+
+                    if (contact == null)
+                        continue;
+
+                    messages.Add(new Message
+                    {
+                        ContactId = contact.Id,
+                        MessageId = result.MessageId,
+                        Content = senderModel.Message,
+                        Status = result.Status,
+                        ResponseContent = apiResponse.Message
+                    });
                 }
-               ).ToList();
 
                 await _db.Messages.AddRangeAsync(messages);
 
@@ -110,17 +119,24 @@ namespace SmsProvider.Services
         {
             if (updateSmsStatusModel.Status == 2)
             {
-                
-                await _db.Messages
-                    .Where(m => m.MessageId == updateSmsStatusModel.MessageId)
-                    .ExecuteUpdateAsync(setters => setters
-                                                        .SetProperty(m => m.Status, updateSmsStatusModel.Status)
-                                                        .SetProperty(m => m.DeliverTime, updateSmsStatusModel.ReciveDate)
-                                                        );
 
+                var message = await _db.Messages.Where(m => m.MessageId == updateSmsStatusModel.MessageId).FirstOrDefaultAsync();
+
+                if (message == null)
+                {
+                    message.Status = updateSmsStatusModel.Status;
+                    message.DeliverTime = updateSmsStatusModel.ReciveDate;
+                    await _db.SaveChangesAsync();
+                }
+
+                //await _db.Messages
+                //    .Where(m => m.MessageId == updateSmsStatusModel.MessageId)
+                //    .ExecuteUpdateAsync(setters => setters
+                //                                        .SetProperty(m => m.Status, updateSmsStatusModel.Status)
+                //                                        .SetProperty(m => m.DeliverTime, updateSmsStatusModel.ReciveDate)
+                //                                        );
 
             }
-
         }
     }
 }

@@ -5,9 +5,9 @@ namespace SmsProvider.Models
     public class SendSmsModel
     {
         [Required]
-        public List<int> Id { get; set; } 
+        public List<int> Id { get; set; } // TODO : change name
      
-        public string SourceNumber { get; set; }
+        public string? SourceNumber { get; set; }
          
         [Required]
         public string Message { get; set; }

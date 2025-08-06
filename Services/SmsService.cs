@@ -71,20 +71,16 @@ namespace SmsProvider.Services
                 apiResponse.Status = false;
                 return apiResponse;
             }
-            //var json = JsonSerializer.Serialize(providermodel);
-            //var content = new StringContent(json, Encoding.UTF8, "application/json");
-
+            
             JsonContent content = JsonContent.Create(providermodel);
 
-            //_httpClient.DefaultRequestHeaders.Clear();
-            _httpClient.DefaultRequestHeaders.Add("X-API-KEY", _token);
+             _httpClient.DefaultRequestHeaders.Add("X-API-KEY", _token);
 
             var response = await _httpClient.PostAsync(fullUrl, content);
             var responseBody = await response.Content.ReadAsStringAsync();
 
             apiResponse = JsonSerializer.Deserialize<SendSmsResponseModel>(responseBody ,
                 new JsonSerializerOptions { PropertyNameCaseInsensitive = true }); 
-
 
             if (apiResponse != null && apiResponse.Result.Any())
             {
@@ -122,7 +118,7 @@ namespace SmsProvider.Services
 
                 var message = await _db.Messages.Where(m => m.MessageId == updateSmsStatusModel.MessageId).FirstOrDefaultAsync();
 
-                if (message == null)
+                if (message != null)
                 {
                     message.Status = updateSmsStatusModel.Status;
                     message.DeliverTime = updateSmsStatusModel.ReciveDate;
